@@ -14,6 +14,27 @@ Each version contains a set of commits, and will be an entry
 in your changelog. Commits in each version will be grouped
 by sections, depending on the commit coonvention you follow.
 
+## Manual page
+
+The package includes a `git-changelog(1)` manual page.
+[pipx](https://pipx.pypa.io/stable/reference/cli.html#pipx-install) automatically links it into `PIPX_MAN_DIR`, which defaults to `~/.local/share/man`.
+If that directory is in your manual search path, open the page with either command:
+
+```bash
+man git-changelog
+git changelog --help
+```
+
+[uv does not yet expose manual pages](https://github.com/astral-sh/uv/issues/4731) installed with `uv tool install`.
+For uv or another virtual environment, add the environment's `share/man` directory to `MANPATH` if necessary:
+
+```bash
+MANPATH="/path/to/venv/share/man:" git changelog --help
+```
+
+The trailing colon preserves the default manual search path.
+To print command-line help directly, run `git-changelog --help` or `git changelog -h`.
+
 ## Quick usage
 
 Print the changelog on standard output,

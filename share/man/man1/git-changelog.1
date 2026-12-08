@@ -1,0 +1,333 @@
+.\" SPDX-License-Identifier: ISC
+.TH GIT-CHANGELOG 1 "" "git-changelog" "User Commands"
+.SH NAME
+git-changelog \- generate changelogs from Git commit messages
+.SH SYNOPSIS
+.B git-changelog
+.RI [ OPTIONS ]
+.RI [ REPOSITORY ]
+.br
+.B git changelog
+.RI [ OPTIONS ]
+.RI [ REPOSITORY ]
+.SH DESCRIPTION
+.B git-changelog
+parses Git commit messages and renders a changelog with Jinja2 templates.
+Each Git tag defines a version.
+Commits within each version are grouped into sections according to the selected
+commit message convention.
+.PP
+By default, the command reads the repository in the current directory, uses the
+basic convention and the Keep a Changelog template, and writes to standard output.
+.SH ARGUMENTS
+.TP
+.I REPOSITORY
+Path to the Git repository, relative or absolute.
+The default is the current working directory.
+.SH OPTIONS
+.TP
+.BR \-\-config-file " [\fIPATH\fR ...]"
+Read configuration from the given files, using the first suitable file.
+Use
+.B \-\-config-file no
+to disable configuration files.
+See CONFIGURATION for the default search order.
+.TP
+.BR \-B ", " \-\-bump " \fIVERSION\fR"
+Set the version for unreleased commits, using an explicit version or a bump strategy.
+Available strategies depend on
+.BR \-\-versioning .
+With
+.BR auto ,
+breaking changes bump the major version, new features bump the minor version,
+and patch changes bump the patch version.
+For 0.x versions, breaking changes bump the minor version unless
+.B \-\-no-zerover
+is set.
+If no commit warrants a bump, the entry remains unreleased.
+By default, no bump is applied.
+.TP
+.BR \-b ", " \-\-bump-latest
+Deprecated alias for
+.BR "\-\-bump auto" .
+.TP
+.B \-\-bumped-version
+Print the bumped version and exit.
+.TP
+.B \-\-latest-version
+Print the latest version in the changelog and exit.
+.TP
+.BR \-n ", " \-\-versioning " \fISCHEME\fR"
+Select the versioning scheme for version comparison and bumping:
+.B semver
+(default) or
+.BR pep440 .
+.IP
+SemVer strategies are
+.BR auto ", " major ", " minor ", " patch ", and " release .
+.IP
+PEP 440 strategies are
+.BR auto ", " epoch ", " release ", " major ", " minor ", " micro ", " patch ", " pre ", " alpha ", " beta ", " candidate ", " post ", and " dev .
+The strategies
+.BR auto ", " major ", " minor ", and " micro
+can take a suffix of
+.BR +alpha ", " +beta ", or " +candidate ,
+and an optional
+.B +dev
+suffix.
+The strategies
+.BR alpha ", " beta ", and " candidate
+can also take a
+.B +dev
+suffix.
+Examples include
+.BR auto+alpha ", " major+beta+dev ", and " micro+dev .
+.TP
+.BR \-i ", " \-\-in-place
+Insert versions missing from an existing changelog.
+Requires an output file specified with
+.BR \-\-output .
+For custom templates, use
+.B \-\-version-regex
+and
+.B \-\-marker-line
+to identify versions and insertion points.
+The template receives an
+.B in_place
+variable to adapt its output, for example to skip headers and footers.
+.TP
+.BR \-g ", " \-\-version-regex " \fIREGEX\fR"
+Use a Python regular expression to find the latest released version in an existing changelog.
+The expression must contain a named group called
+.BR version .
+The default for Markdown templates is
+.BR "^## \e[(?P<version>v?[^\e]]+)" .
+The Debian and RPM templates use defaults matching their respective formats.
+.TP
+.BR \-m ", " \-\-marker-line " \fIMARKER\fR"
+Insert missing versions at this marker line when updating a changelog in place.
+If two marker lines exist, replace the contents between them.
+The default for Markdown templates is
+.BR "<!-- insertion marker -->" .
+The Debian and RPM templates prepend entries by default.
+.TP
+.BR \-o ", " \-\-output " \fIFILE\fR"
+Write the changelog to this file.
+The default is standard output.
+.TP
+.BR \-p ", " \-\-provider " \fIPROVIDER\fR"
+Specify the repository provider:
+.BR github ", " gitlab ", " bitbucket ", or " forgejo .
+By default, the provider is inferred from the repository's remote URL.
+.TP
+.BR \-r ", " \-\-parse-refs
+Parse provider-specific references in commit messages, such as issues and pull requests.
+Disabled by default.
+.TP
+.BR \-R ", " \-\-release-notes
+Print release notes from the latest entry in the changelog and exit.
+Read the changelog specified with
+.BR \-\-input .
+.TP
+.BR \-I ", " \-\-input " \fIFILE\fR"
+Read this changelog when extracting release notes or showing the latest version.
+The default is
+.BR CHANGELOG.md .
+.TP
+.BR \-c ", " \-\-convention " \fICONVENTION\fR"
+Select the commit message convention:
+.BR basic " (default), " angular ", " conventional ", " conventional-v0 ", " conventional-v1 ", or " linux .
+The aliases
+.B \-\-commit-style
+and
+.B \-\-style
+accept the same values.
+See CONVENTIONS for section names.
+.TP
+.BR \-s ", " \-\-sections " \fISECTIONS\fR"
+Render these sections in the given order, as a comma-separated list of commit types.
+Use
+.B :all:
+to include every available section for the selected convention.
+By default, use the convention's default sections.
+.TP
+.BR \-a ", " \-\-include-all
+Include commits without a recognized type in a Misc section at the end of each version.
+Disabled by default.
+.TP
+.BR \-t ", " \-\-template " \fITEMPLATE\fR"
+Select a built-in Jinja2 template:
+.BR keepachangelog " (default), " angular ", " debian ", or " rpmbuild .
+To use a custom template, prefix its path with
+.BR path: .
+.TP
+.BR \-T ", " \-\-trailers ", " \-\-git-trailers
+Parse Git trailers in commit messages.
+See
+.BR git-interpret-trailers (1).
+Disabled by default.
+.TP
+.BR \-E ", " \-\-omit-empty-versions
+Omit versions with no commits in the selected sections.
+Disabled by default.
+.TP
+.BR \-Z ", " \-\-no-zerover
+Allow breaking changes to bump a 0.x version to 1.0.
+By default, breaking changes keep the major version at zero.
+.TP
+.BR \-F ", " \-\-filter-commits " \fIRANGE\fR"
+Filter commits with a Git revision range, such as
+.BR v1.2.0.. .
+By default, no filter is applied.
+.TP
+.BR \-j ", " \-\-jinja-context " \fIKEY=VALUE\fR"
+Pass an additional key/value pair to the template's
+.B jinja_context
+dictionary.
+Repeat this option to pass multiple pairs.
+.TP
+.BR \-h ", " \-\-help
+Show command-line help and exit.
+When invoked as
+.BR "git changelog \-\-help" ,
+Git opens this manual page instead.
+.TP
+.BR \-V ", " \-\-version
+Show the program version and exit.
+.TP
+.B \-\-debug-info
+Print debug information and exit.
+.SH CONVENTIONS
+.TP
+.B basic
+Recognize case-insensitive prefixes in commit subjects.
+Default sections are
+.BR add " (Added), " fix " (Fixed), " change " (Changed), and " remove " (Removed)."
+Additional sections are
+.BR merge " (Merged) and " doc " (Documented)."
+.TP
+.B linux
+Use the basic convention, with an optional component prefix followed by a colon and a space.
+For example:
+.BR "ui: fix sidebar navigation" .
+Sections are the same as for the basic convention.
+.TP
+.B angular
+Recognize commit subjects in the form
+.BR "type(scope): description" ,
+where the scope is optional.
+Default section types are
+.BR feat ", " fix ", " revert ", " ref " (or " refactor "), and " perf .
+Additional types are
+.BR build ", " chore ", " ci ", " deps ", " doc " (or " docs "), " style ", and " test " (or " tests ").
+Breaking changes are detected in the commit message body.
+.TP
+.BR conventional ", " conventional-v0
+Use the original Conventional Commit implementation, based on the Angular convention.
+Also recognize an exclamation mark before the subject's colon as a breaking change.
+Every commit that does not trigger a major or minor bump triggers a patch bump.
+.TP
+.B conventional-v1
+Follow Conventional Commits 1.0.0, with case-insensitive types and support for custom types.
+Only
+.B feat
+triggers a minor bump, and only
+.B fix
+triggers a patch bump.
+Any type can trigger a major bump with an exclamation mark before the colon or an uppercase
+.B BREAKING CHANGE:
+or
+.B BREAKING-CHANGE:
+footer.
+Other commits do not trigger automatic version bumps.
+Known types use the Angular sections.
+.SH CONFIGURATION
+Command-line arguments override configuration file settings.
+The command searches for configuration files in the current working directory,
+then the user configuration directory, in this order:
+.IP 1. 4
+.BR pyproject.toml ,
+with settings under
+.BR [tool.git-changelog] .
+.IP 2. 4
+.BR .git-changelog.toml .
+.IP 3. 4
+.BR config/git-changelog.toml .
+.IP 4. 4
+.BR .config/git-changelog.toml .
+.IP 5. 4
+.B git-changelog.toml
+in the platform-specific user configuration directory, typically
+.B $HOME/.config
+on Unix systems.
+.PP
+Only the first suitable configuration file is used.
+Configuration files use TOML syntax.
+Most keys match the long option names.
+Underscores and hyphens are interchangeable in keys.
+Use
+.B parse-trailers
+for
+.BR \-\-trailers ,
+and
+.B zerover = false
+for
+.BR \-\-no-zerover .
+.PP
+For example, in
+.BR pyproject.toml :
+.PP
+.EX
+[tool.git-changelog]
+convention = "angular"
+template = "keepachangelog"
+output = "CHANGELOG.md"
+in-place = true
+bump = "auto"
+parse-trailers = true
+sections = ["build", "deps", "feat", "fix", "refactor"]
+.EE
+.SH EXAMPLES
+Print a changelog using the basic convention and the Angular template:
+.PP
+.EX
+git-changelog \-c basic \-t angular
+.EE
+.PP
+Update a changelog in place using the Angular convention:
+.PP
+.EX
+git-changelog \-c angular \-io CHANGELOG.md
+.EE
+.PP
+Guess the next version, parse trailers, and render every section:
+.PP
+.EX
+git-changelog \-c angular \-B auto \-Tio CHANGELOG.md \-s :all:
+.EE
+.PP
+Use a custom template and parse provider-specific references:
+.PP
+.EX
+git-changelog \-rt path:./templates/changelog.md.jinja
+.EE
+.PP
+Extract release notes from an existing changelog:
+.PP
+.EX
+git-changelog \-R \-I CHANGELOG.md
+.EE
+.SH SEE ALSO
+.BR git (1),
+.BR git-log (1),
+.BR git-interpret-trailers (1)
+.PP
+Documentation:
+.UR https://pawamoy.github.io/git-changelog/
+.UE
+.PP
+Report issues:
+.UR https://github.com/pawamoy/git-changelog/issues
+.UE
+.SH AUTHORS
+Timothée Mazzucotelli and contributors.
