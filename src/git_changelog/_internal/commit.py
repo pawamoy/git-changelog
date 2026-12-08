@@ -459,7 +459,9 @@ class BasicConvention(CommitConvention):
         super().add_types(types)
         # Match longer prefixes first so an alias such as 'added' can override 'add'.
         prefixes = sorted(self.TYPES, key=len, reverse=True)
-        self.TYPE_REGEX = re.compile(rf"^(?P<type>({'|'.join(re.escape(prefix) for prefix in prefixes)}))", re.IGNORECASE)
+        self.TYPE_REGEX = re.compile(
+            rf"^(?P<type>({'|'.join(re.escape(prefix) for prefix in prefixes)}))", re.IGNORECASE
+        )
 
     def parse_commit(self, commit: Commit) -> dict[str, str | bool]:
         """Parse the commit to extract information.
@@ -673,7 +675,9 @@ ConventionalCommitConvention = ConventionalCommitConventionV0
 class ConventionalCommitConventionV1(ConventionalCommitConventionV0):
     """Conventional Commits 1.0.0, with version bumps only for features, fixes, and breaking changes."""
 
-    _SUBJECT_PATTERN: ClassVar[str] = r"^(?P<type>[^\s():!]+)(?:\((?P<scope>[^()\r\n]+)\))?(?P<breaking>!)?: (?P<subject>\S.*)$"
+    _SUBJECT_PATTERN: ClassVar[str] = (
+        r"^(?P<type>[^\s():!]+)(?:\((?P<scope>[^()\r\n]+)\))?(?P<breaking>!)?: (?P<subject>\S.*)$"
+    )
     SUBJECT_REGEX: Pattern = re.compile(_SUBJECT_PATTERN, re.IGNORECASE)
     """The commit subject regex, including custom types and case-insensitive matching."""
     BREAK_REGEX: ClassVar[Pattern] = CommitConvention.BREAKING_CHANGE_REGEX

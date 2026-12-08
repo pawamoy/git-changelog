@@ -148,7 +148,9 @@ def test_custom_type_settings(tmp_path: Path, is_pyproject: bool) -> None:
     """CLI mappings extend configured types and override matching prefixes."""
     config = {"types": {"enh": "Enhancements", "sty": "Style"}}
     config_file = tmp_path / ("pyproject.toml" if is_pyproject else "conf.toml")
-    config_file.write_text(tomli_w.dumps({"tool": {"git-changelog": config}} if is_pyproject else config), encoding="utf8")
+    config_file.write_text(
+        tomli_w.dumps({"tool": {"git-changelog": config}} if is_pyproject else config), encoding="utf8"
+    )
 
     settings = parse_settings(["--config-file", str(config_file), "--type", "enh=Features", "--type", "bug=Bug Fixes"])
 
@@ -201,7 +203,9 @@ def test_custom_type_bumped_version(repo: GitRepo, convention: str, capsys: pyte
     repo.commit(f"{component}enh: Custom feature")
     feature_title = "Added" if convention in {"basic", "linux"} else "Features"
 
-    result = main([str(repo.path), "--config-file", "no", "-c", convention, "--type", f"enh={feature_title}", "--bumped-version"])
+    result = main(
+        [str(repo.path), "--config-file", "no", "-c", convention, "--type", f"enh={feature_title}", "--bumped-version"]
+    )
 
     assert result == 0
     assert capsys.readouterr().out.strip() == "1.3.0"

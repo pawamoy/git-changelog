@@ -210,7 +210,9 @@ def test_changelog_custom_types(repo: GitRepo, convention: str | type[AngularCon
     repo.commit("enh: Add a feature")
     repo.commit("fix: Correct a bug")
 
-    changelog = Changelog(repo.path, convention=convention, types={"enh": "Features", "fix": "Corrections"}, sections=[":all:"])
+    changelog = Changelog(
+        repo.path, convention=convention, types={"enh": "Features", "fix": "Corrections"}, sections=[":all:"]
+    )
     unchanged = Changelog(repo.path, convention=convention, sections=[":all:"])
 
     assert "Features" in changelog.versions_list[0].sections_dict
