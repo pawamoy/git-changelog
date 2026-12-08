@@ -269,6 +269,50 @@ use the `-c` or `--convention` CLI option:
 git-changelog --convention angular
 ```
 
+### Customize commit types
+
+[(--type)](reference/cli.md#types)
+
+Use `--type TYPE=SECTION` to add a commit prefix or change its section title. Repeat the option for each mapping:
+
+```bash
+git-changelog --convention angular --type enh=Features --type sty=Style --sections :all:
+```
+
+This example groups `enh: Add a feature` and `feat: Add a feature` in the same `Features` section. It groups `sty: Adjust whitespace` and `style: Adjust whitespace` in the same `Style` section.
+
+Mappings extend the selected convention. A mapping for an existing prefix replaces its section title. Prefixes are literal strings, not regular expressions.
+
+Section selection still applies. Use `--sections enh,sty` to select these sections explicitly, or `--sections :all:` to include all mapped section titles. Without `--sections`, the convention's default section titles are used.
+
+Aliases inherit version bump behavior from their section. For example, `enh=Features` warrants a minor bump in Angular and Conventional Commit conventions. Use `enh=Added` for the Basic and Linux conventions.
+
+To save the mappings in `.git-changelog.toml`, add a `types` table:
+
+```toml
+convention = "angular"
+sections = [":all:"]
+
+[types]
+enh = "Features"
+sty = "Style"
+```
+
+For `pyproject.toml`, use `[tool.git-changelog.types]`. CLI mappings extend configured mappings and take precedence for the same prefix.
+
+The Python API accepts the same mapping:
+
+```python
+from git_changelog import Changelog
+
+changelog = Changelog(
+    ".",
+    convention="angular",
+    types={"enh": "Features", "sty": "Style"},
+    sections=[":all:"],
+)
+```
+
 ### Basic convention
 
 The basic convention, as the name implies, is very simple.

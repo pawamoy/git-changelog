@@ -111,6 +111,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "repository": ".",
     "sections": None,
     "template": "keepachangelog",
+    "types": {},
     "jinja_context": {},
     "version_regex": None,
     "versioning": DEFAULT_VERSIONING,
@@ -143,6 +144,13 @@ def get_version() -> str:
 
 def _comma_separated_list(value: str) -> list[str]:
     return value.split(",")
+
+
+def _type_mapping(value: str) -> str:
+    prefix, separator, section = value.partition("=")
+    if not separator or not prefix.strip() or not section.strip():
+        raise argparse.ArgumentTypeError("Expected TYPE=SECTION with a non-empty type and section title.")
+    return f"{prefix.strip()}={section.strip()}"
 
 
 class _ParseDictAction(argparse.Action):
@@ -389,6 +397,14 @@ def get_parser() -> argparse.ArgumentParser:
         help=f"The commit convention to match against. Default: `{DEFAULT_SETTINGS['convention']}`.",
     )
     parser.add_argument(
+        "--type",
+        action=_ParseDictAction,
+        type=_type_mapping,
+        metavar="TYPE=SECTION",
+        dest="types",
+        help="Add or override a commit prefix and its section title, for example 'enh=Features'. Can be repeated.",
+    )
+    parser.add_argument(
         "-s",
         "--sections",
         action="store",
@@ -620,11 +636,15 @@ def parse_settings(args: list[str] | None = None) -> dict:
         config_file = DEFAULT_CONFIG_FILES
 
     jinja_context = explicit_opts_dict.pop("jinja_context", {})
+    types = explicit_opts_dict.pop("types", None) or {}
 
     settings = read_config(config_file)
 
     # CLI arguments override the config file settings
     settings.update(explicit_opts_dict)
+
+    # Keep configured mappings unless the CLI overrides the same prefix.
+    settings["types"] = {**settings["types"], **types}
 
     # Merge jinja context, CLI values override config file values.
     settings["jinja_context"].update(jinja_context)
@@ -653,6 +673,7 @@ def build(  # noqa: PLR0917
     versioning: Literal["pep440", "semver"] = "semver",
     remote: str | None = None,
     remote_url: str | None = None,
+    types: dict[str, str] | None = None,
     **kwargs: Any,  # noqa: ARG001
 ) -> Changelog:
     """Build a changelog.
@@ -660,6 +681,7 @@ def build(  # noqa: PLR0917
     Parameters:
         repository: Path to a local repository.
         convention: Name of a commit message style/convention.
+        types: Additional or replacement commit prefixes mapped to section titles.
         parse_refs: Whether to parse provider-specific references (GitHub/GitLab issues, PRs, etc.).
         parse_trailers: Whether to parse Git trailers.
         sections: Sections to render (features, bug fixes, etc.).
@@ -703,6 +725,7 @@ def build(  # noqa: PLR0917
         versioning=versioning,
         remote=remote,
         remote_url=remote_url,
+        types=types,
     )
 
     # Remove empty versions from changelog data.
@@ -872,6 +895,7 @@ def build_and_render(  # noqa: PLR0917
     include_all: bool = False,  # noqa: FBT001,FBT002
     remote: str | None = None,
     remote_url: str | None = None,
+    types: dict[str, str] | None = None,
     **kwargs: Any,  # noqa: ARG001
 ) -> tuple[Changelog, str]:
     """Build a changelog and render it.
@@ -883,6 +907,7 @@ def build_and_render(  # noqa: PLR0917
         repository: Path to a local repository.
         template: Name of a builtin template, or path to a custom template (prefixed with `path:`).
         convention: Name of a commit message style/convention.
+        types: Additional or replacement commit prefixes mapped to section titles.
         parse_refs: Whether to parse provider-specific references (GitHub/GitLab issues, PRs, etc.).
         parse_trailers: Whether to parse Git trailers.
         sections: Sections to render (features, bug fixes, etc.).
@@ -926,6 +951,7 @@ def build_and_render(  # noqa: PLR0917
         versioning=versioning,
         remote=remote,
         remote_url=remote_url,
+        types=types,
     )
     rendered = render(
         changelog=changelog,

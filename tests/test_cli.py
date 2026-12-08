@@ -143,6 +143,70 @@ def test_sections_all_parameter(tmp_path: Path) -> None:
     assert parsed_settings["convention"] == "angular"
 
 
+@pytest.mark.parametrize("is_pyproject", [True, False])
+def test_custom_type_settings(tmp_path: Path, is_pyproject: bool) -> None:
+    """CLI mappings extend configured types and override matching prefixes."""
+    config = {"types": {"enh": "Enhancements", "sty": "Style"}}
+    config_file = tmp_path / ("pyproject.toml" if is_pyproject else "conf.toml")
+    config_file.write_text(tomli_w.dumps({"tool": {"git-changelog": config}} if is_pyproject else config), encoding="utf8")
+
+    settings = parse_settings(["--config-file", str(config_file), "--type", "enh=Features", "--type", "bug=Bug Fixes"])
+
+    assert settings["types"] == {"enh": "Features", "sty": "Style", "bug": "Bug Fixes"}
+    assert read_config(config_file)["types"] == {"enh": "Enhancements", "sty": "Style"}
+    assert DEFAULT_SETTINGS["types"] == {}
+
+
+@pytest.mark.parametrize("mapping", ["enh", "=Features", "enh=", " =Features", "enh= "])
+def test_invalid_custom_type(mapping: str, capsys: pytest.CaptureFixture) -> None:
+    """Malformed mappings produce an argparse error."""
+    with pytest.raises(SystemExit) as error:
+        parse_settings(["--config-file", "no", "--type", mapping])
+
+    assert error.value.code == 2
+    assert "Expected TYPE=SECTION" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("use_config", [False, True])
+@pytest.mark.parametrize("sections", ["enh,sty", ":all:"])
+def test_render_custom_types(repo: GitRepo, use_config: bool, sections: str) -> None:
+    """Custom prefixes share sections with built-in prefixes and render once."""
+    repo.commit("feat: Original feature")
+    repo.commit("enh: Custom feature")
+    repo.commit("sty: Custom style")
+    output = repo.path / "changelog.md"
+    config_file = repo.path / "conf.toml"
+    args = [str(repo.path), "--config-file", str(config_file), "-c", "angular", "-s", sections, "-o", str(output)]
+    if use_config:
+        config_file.write_text(tomli_w.dumps({"types": {"enh": "Features", "sty": "Style"}}), encoding="utf8")
+    else:
+        args.extend(["--type", "enh=Features", "--type", "sty=Style"])
+
+    result = main(args)
+
+    assert result == 0
+    rendered = output.read_text(encoding="utf8")
+    assert rendered.count("### Features") == 1
+    assert rendered.count("### Style") == 1
+    assert "Original feature" in rendered
+    assert "Custom feature" in rendered
+    assert "Custom style" in rendered
+
+
+@pytest.mark.parametrize("convention", CONVENTIONS)
+def test_custom_type_bumped_version(repo: GitRepo, convention: str, capsys: pytest.CaptureFixture) -> None:
+    """The version-only CLI uses custom feature prefixes for automatic bumps."""
+    repo.tag("1.2.3")
+    component = "parser: " if convention == "linux" else ""
+    repo.commit(f"{component}enh: Custom feature")
+    feature_title = "Added" if convention in {"basic", "linux"} else "Features"
+
+    result = main([str(repo.path), "--config-file", "no", "-c", convention, "--type", f"enh={feature_title}", "--bumped-version"])
+
+    assert result == 0
+    assert capsys.readouterr().out.strip() == "1.3.0"
+
+
 @pytest.mark.parametrize("is_pyproject", [True, False, None])
 @pytest.mark.parametrize(
     ("sections", "sections_value"),

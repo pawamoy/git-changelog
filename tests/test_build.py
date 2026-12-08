@@ -204,6 +204,23 @@ def test_conventional_revert_message(repo: GitRepo) -> None:
     assert changelog.versions_list[0].planned_tag is None
 
 
+@pytest.mark.parametrize("convention", ["angular", AngularConvention, AngularConvention()])
+def test_changelog_custom_types(repo: GitRepo, convention: str | type[AngularConvention] | AngularConvention) -> None:
+    """Changelog mappings support convention names, classes, and reusable instances."""
+    repo.commit("enh: Add a feature")
+    repo.commit("fix: Correct a bug")
+
+    changelog = Changelog(repo.path, convention=convention, types={"enh": "Features", "fix": "Corrections"}, sections=[":all:"])
+    unchanged = Changelog(repo.path, convention=convention, sections=[":all:"])
+
+    assert "Features" in changelog.versions_list[0].sections_dict
+    assert "Corrections" in changelog.versions_list[0].sections_dict
+    assert "Corrections" in changelog.sections
+    assert "enh" not in unchanged.convention.TYPES
+    assert "Corrections" not in unchanged.sections
+    assert "Bug Fixes" in unchanged.versions_list[0].sections_dict
+
+
 @pytest.mark.parametrize(
     ("versioning", "bump", "expected"),
     [

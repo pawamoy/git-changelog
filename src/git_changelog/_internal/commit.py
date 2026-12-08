@@ -312,9 +312,9 @@ class Commit:
 class CommitConvention(ABC):
     """A base class for a convention of commit messages."""
 
-    TYPES: ClassVar[dict[str, str]]
+    TYPES: dict[str, str]
     """The commit message types."""
-    TYPE_REGEX: ClassVar[Pattern]
+    TYPE_REGEX: Pattern
     """The commit message type regex."""
     BREAK_REGEX: ClassVar[Pattern]
     """The commit message breaking change regex."""
@@ -324,6 +324,14 @@ class CommitConvention(ABC):
     """The trailer token and value regex, also accepting Conventional Commits reference footers."""
     DEFAULT_RENDER: ClassVar[list[str]]
     """The sections rendered by default."""
+
+    def add_types(self, types: dict[str, str]) -> None:
+        """Add or override commit types without changing other convention instances.
+
+        Parameters:
+            types: Commit prefixes mapped to changelog section titles.
+        """
+        self.TYPES = {**self.TYPES, **types}
 
     @abstractmethod
     def parse_commit(self, commit: Commit) -> dict[str, str | bool]:
@@ -421,7 +429,7 @@ class CommitConvention(ABC):
 class BasicConvention(CommitConvention):
     """Basic commit message convention."""
 
-    TYPES: ClassVar[dict[str, str]] = {
+    TYPES: dict[str, str] = {  # noqa: RUF012
         "add": "Added",
         "fix": "Fixed",
         "change": "Changed",
@@ -431,7 +439,7 @@ class BasicConvention(CommitConvention):
     }
     """The commit message types."""
 
-    TYPE_REGEX: ClassVar[Pattern] = re.compile(rf"^(?P<type>({'|'.join(TYPES.keys())}))", re.IGNORECASE)
+    TYPE_REGEX: Pattern = re.compile(rf"^(?P<type>({'|'.join(TYPES.keys())}))", re.IGNORECASE)
     """The commit message type regex."""
     BREAK_REGEX: ClassVar[Pattern] = re.compile(
         r"^break(s|ing changes?)?[ :].+$",
@@ -445,6 +453,13 @@ class BasicConvention(CommitConvention):
         TYPES["remove"],
     ]
     """The default sections to render."""
+
+    def add_types(self, types: dict[str, str]) -> None:
+        """Add commit types and update the prefix regex."""
+        super().add_types(types)
+        # Match longer prefixes first so an alias such as 'added' can override 'add'.
+        prefixes = sorted(self.TYPES, key=len, reverse=True)
+        self.TYPE_REGEX = re.compile(rf"^(?P<type>({'|'.join(re.escape(prefix) for prefix in prefixes)}))", re.IGNORECASE)
 
     def parse_commit(self, commit: Commit) -> dict[str, str | bool]:
         """Parse the commit to extract information.
@@ -508,7 +523,7 @@ class BasicConvention(CommitConvention):
 class AngularConvention(CommitConvention):
     """Angular commit message convention."""
 
-    TYPES: ClassVar[dict[str, str]] = {
+    TYPES: dict[str, str] = {  # noqa: RUF012
         "build": "Build",
         "chore": "Chore",
         "ci": "Continuous Integration",
@@ -526,9 +541,8 @@ class AngularConvention(CommitConvention):
         "tests": "Tests",
     }
     """The commit message types."""
-    SUBJECT_REGEX: ClassVar[Pattern] = re.compile(
-        rf"^(?P<type>({'|'.join(TYPES.keys())}))(?:\((?P<scope>.+)\))?: (?P<subject>.+)$",
-    )
+    _SUBJECT_PATTERN: ClassVar[str] = r"^(?P<type>({types}))(?:\((?P<scope>.+)\))?: (?P<subject>.+)$"
+    SUBJECT_REGEX: Pattern = re.compile(_SUBJECT_PATTERN.format(types="|".join(TYPES)))
     """The commit message subject regex."""
     BREAK_REGEX: ClassVar[Pattern] = re.compile(
         r"^break(s|ing changes?)?[ :].+$",
@@ -543,6 +557,14 @@ class AngularConvention(CommitConvention):
         TYPES["perf"],
     ]
     """The default sections to render."""
+
+    def add_types(self, types: dict[str, str]) -> None:
+        """Add commit types and update the subject regex."""
+        super().add_types(types)
+        self.SUBJECT_REGEX = re.compile(
+            self._SUBJECT_PATTERN.format(types="|".join(re.escape(commit_type) for commit_type in self.TYPES)),
+            self.SUBJECT_REGEX.flags,
+        )
 
     def parse_commit(self, commit: Commit) -> dict[str, str | bool]:
         """Parse the commit to extract information.
@@ -610,13 +632,12 @@ class AngularConvention(CommitConvention):
 class ConventionalCommitConventionV0(AngularConvention):
     """Original Conventional Commit convention, including patch bumps for other commit types."""
 
-    TYPES: ClassVar[dict[str, str]] = AngularConvention.TYPES
+    TYPES: dict[str, str] = AngularConvention.TYPES
     """The commit message types."""
     DEFAULT_RENDER: ClassVar[list[str]] = AngularConvention.DEFAULT_RENDER
     """The default sections to render."""
-    SUBJECT_REGEX: ClassVar[Pattern] = re.compile(
-        rf"^(?P<type>({'|'.join(TYPES.keys())}))(?:\((?P<scope>.+)\))?(?P<breaking>!)?: (?P<subject>.+)$",
-    )
+    _SUBJECT_PATTERN: ClassVar[str] = r"^(?P<type>({types}))(?:\((?P<scope>.+)\))?(?P<breaking>!)?: (?P<subject>.+)$"
+    SUBJECT_REGEX: Pattern = re.compile(_SUBJECT_PATTERN.format(types="|".join(TYPES)))
     """The commit message subject regex."""
 
     def parse_commit(self, commit: Commit) -> dict[str, str | bool]:
@@ -652,10 +673,8 @@ ConventionalCommitConvention = ConventionalCommitConventionV0
 class ConventionalCommitConventionV1(ConventionalCommitConventionV0):
     """Conventional Commits 1.0.0, with version bumps only for features, fixes, and breaking changes."""
 
-    SUBJECT_REGEX: ClassVar[Pattern] = re.compile(
-        r"^(?P<type>[^\s():!]+)(?:\((?P<scope>[^()\r\n]+)\))?(?P<breaking>!)?: (?P<subject>\S.*)$",
-        re.IGNORECASE,
-    )
+    _SUBJECT_PATTERN: ClassVar[str] = r"^(?P<type>[^\s():!]+)(?:\((?P<scope>[^()\r\n]+)\))?(?P<breaking>!)?: (?P<subject>\S.*)$"
+    SUBJECT_REGEX: Pattern = re.compile(_SUBJECT_PATTERN, re.IGNORECASE)
     """The commit subject regex, including custom types and case-insensitive matching."""
     BREAK_REGEX: ClassVar[Pattern] = CommitConvention.BREAKING_CHANGE_REGEX
     """The case-sensitive breaking change footer regex."""

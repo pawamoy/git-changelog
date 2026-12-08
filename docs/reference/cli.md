@@ -46,6 +46,7 @@ option_to_docs = {
     "release_notes": "#output-release-notes",
     "sections": "#choose-the-sections-to-render",
     "template": "#choose-a-changelog-template",
+    "types": "#customize-commit-types",
     "version_regex": "#update-changelog-in-place",
     "versioning": "#choose-a-versioning-scheme",
     "zerover": "#zerover",

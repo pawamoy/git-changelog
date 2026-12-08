@@ -6,6 +6,7 @@ import datetime  # noqa: ICN001
 import os
 import sys
 import warnings
+from copy import copy
 from graphlib import TopologicalSorter
 from subprocess import CalledProcessError, check_output
 from typing import TYPE_CHECKING, ClassVar, Literal
@@ -295,6 +296,7 @@ class Changelog:
         versioning: Literal["semver", "pep440"] = "semver",
         remote: str | None = None,
         remote_url: str | None = None,
+        types: dict[str, str] | None = None,
     ):
         """Initialization method.
 
@@ -302,6 +304,7 @@ class Changelog:
             repository: The repository (directory) for which to build the changelog.
             provider: The provider to use (github.com, gitlab.com, etc.).
             convention: The commit convention to use (angular, etc.).
+            types: Additional or replacement commit prefixes mapped to section titles.
             parse_provider_refs: Whether to parse provider-specific references in the commit messages.
             parse_trailers: Whether to parse Git trailers in the commit messages.
             sections: The sections to render (features, bug fixes, etc.).
@@ -361,6 +364,10 @@ class Changelog:
             convention = BasicConvention()
         elif not isinstance(convention, CommitConvention) and issubclass(convention, CommitConvention):
             convention = convention()
+        if types:
+            # A supplied convention can be reused by callers for other changelogs.
+            convention = copy(convention)
+            convention.add_types(types)
         self.convention: CommitConvention = convention
         """The commit convention to use."""
 
