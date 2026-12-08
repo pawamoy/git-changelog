@@ -71,6 +71,40 @@ def test_get_version() -> None:
     assert get_version()
 
 
+@pytest.mark.parametrize("config_key", ["remote_url", "remote-url"])
+@pytest.mark.parametrize("cli_override", [False, True])
+@pytest.mark.parametrize("is_pyproject", [False, True])
+def test_remote_url_option(repo: GitRepo, config_key: str, cli_override: bool, is_pyproject: bool) -> None:
+    """Render links using the configured URL, with CLI arguments taking precedence."""
+    repo.tag("1.0.0")
+    commit_hash = repo.commit("fix: Resolve a bug\n\nFixes #12.")
+
+    config_file = repo.path / ("pyproject.toml" if is_pyproject else "conf.toml")
+    config = {config_key: "https://gitlab.com/config/project.git"}
+    config_file.write_text(
+        tomli_w.dumps({"tool": {"git-changelog": config}} if is_pyproject else config),
+        encoding="utf8",
+    )
+    output_file = repo.path / "changelog.md"
+    args = [str(repo.path), "--config-file", str(config_file), "--output", str(output_file), "--parse-refs"]
+    expected_url = "https://gitlab.com/config/project"
+    if cli_override:
+        args.extend(["--remote-url", "https://github.com/cli/project.git"])
+        expected_url = "https://github.com/cli/project"
+
+    result = main(args)
+
+    # Rendered commit, issue, tag, and comparison links all use the selected URL.
+    rendered = output_file.read_text(encoding="utf8")
+    tag_path = "releases/tag" if cli_override else "tags"
+    assert result == 0
+    assert f"{expected_url}/commit/{commit_hash}" in rendered
+    assert f"{expected_url}/issues/12" in rendered
+    assert f"{expected_url}/{tag_path}/1.0.0" in rendered
+    assert f"{expected_url}/compare/1.0.0...HEAD" in rendered
+    assert "https://github.com/example/example" not in rendered
+
+
 @pytest.mark.parametrize(
     "args",
     [

@@ -154,6 +154,7 @@ output = "output.log"
 parse-refs = false
 parse-trailers = false
 provider = "gitlab"
+remote-url = "https://gitlab.com/myorg/myproject.git"
 repository = "."
 sections = ["fix", "maint"]
 template = "angular"
@@ -177,6 +178,7 @@ output = "output.log"
 parse-refs = false
 parse-trailers = false
 provider = "gitlab"
+remote-url = "https://gitlab.com/myorg/myproject.git"
 repository = "."
 sections = "fix,maint"
 template = "keepachangelog"
@@ -186,6 +188,9 @@ zerover = true
 ```
 
 ## Repository links and remotes
+
+[(--remote)](reference/cli.md#remote)<br>
+[(--remote-url)](reference/cli.md#remote_url)
 
 By default, changelog links use the URL of the `origin` Git remote.
 Choose another remote when working with a fork:
@@ -200,7 +205,7 @@ To supply the repository URL directly, including in clones without a remote:
 git-changelog --remote-url https://github.com/myorg/myproject.git
 ```
 
-Both settings can also be stored in a configuration file:
+Both settings can also be stored in a configuration file. Use `remote-url` or `remote_url` for the URL:
 
 ```toml
 [tool.git-changelog]
@@ -960,9 +965,7 @@ to find additional information.
 
 List of available provider: `bitbucket`, `forgejo`, `github` and `gitlab`.
 
-*git-changelog* will detect when you are using GitHub, GitLab or Bitbucket
-by checking the `origin` remote configured in your local clone
-(or the remote indicated by the value of the `GIT_CHANGELOG_REMOTE` environment variable).
+*git-changelog* detects GitHub, GitLab, or Bitbucket from the [repository URL](#repository-links-and-remotes).
 
 Detecting the provider allows *git-changelog* to build URLs to specific commits and tags.
 But it also allows it to parse text references understood by these providers

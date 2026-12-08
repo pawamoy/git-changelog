@@ -533,6 +533,56 @@ def test_no_remote_url(repo: GitRepo) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "remote_url",
+    [
+        "https://gitlab.com/myorg/myproject",
+        "https://gitlab.com/myorg/myproject.git",
+        "https://user:password@gitlab.com/myorg/myproject.git",
+        "git@gitlab.com:myorg/myproject.git",
+    ],
+)
+@pytest.mark.parametrize("has_remote", [True, False])
+def test_remote_url_override(repo: GitRepo, monkeypatch: pytest.MonkeyPatch, remote_url: str, has_remote: bool) -> None:
+    """Use the supplied URL for links, even without a configured remote."""
+    # Select a different remote to ensure the explicit URL takes precedence.
+    repo.git("remote", "add", "upstream", "https://github.com/other/project.git")
+    monkeypatch.setenv("GIT_CHANGELOG_REMOTE", "upstream")
+    if not has_remote:
+        repo.git("remote", "remove", "origin")
+        repo.git("remote", "remove", "upstream")
+    repo.tag("1.0.0")
+    commit_hash = repo.commit("fix: Resolve a bug\n\nFixes #12.")
+
+    changelog = Changelog(repo.path, remote_url=remote_url, parse_provider_refs=True)
+
+    # Normalization and provider detection apply to the supplied URL.
+    expected_url = "https://gitlab.com/myorg/myproject"
+    assert changelog.remote_url == expected_url
+    assert changelog.commits[0].url == f"{expected_url}/commit/{commit_hash}"
+    assert changelog.commits[0].text_refs["issues"][0].url == f"{expected_url}/issues/12"
+    assert changelog.versions_dict["1.0.0"].url == f"{expected_url}/tags/1.0.0"
+    assert changelog.versions_list[0].compare_url == f"{expected_url}/compare/1.0.0...HEAD"
+
+
+@pytest.mark.parametrize("remote", [None, "upstream"])
+def test_remote_url_discovery(repo: GitRepo, monkeypatch: pytest.MonkeyPatch, remote: str | None) -> None:
+    """Preserve remote discovery when no URL override is supplied."""
+    monkeypatch.delenv("GIT_CHANGELOG_REMOTE_URL", raising=False)
+    repo.git("remote", "add", "upstream", "https://gitlab.com/myorg/myproject.git")
+    if remote is None:
+        monkeypatch.delenv("GIT_CHANGELOG_REMOTE", raising=False)
+        expected_url = "https://github.com/example/example"
+    else:
+        monkeypatch.setenv("GIT_CHANGELOG_REMOTE", remote)
+        expected_url = "https://gitlab.com/myorg/myproject"
+
+    changelog = Changelog(repo.path)
+
+    assert changelog.remote_url == expected_url
+    assert changelog.commits[0].url == f"{expected_url}/commit/{repo.first_hash}"
+
+
 def test_merge_into_unreleased(repo: GitRepo) -> None:
     r"""Test parsing and grouping commits to versions.
 

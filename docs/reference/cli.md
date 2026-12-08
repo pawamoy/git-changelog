@@ -41,6 +41,8 @@ option_to_docs = {
     "parse_refs": "#provider-specific-references",
     "parse_trailers": "#git-trailers",
     "provider": "#provider-specific-references",
+    "remote": "#repository-links-and-remotes",
+    "remote_url": "#repository-links-and-remotes",
     "release_notes": "#output-release-notes",
     "sections": "#choose-the-sections-to-render",
     "template": "#choose-a-changelog-template",
