@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 <!-- insertion marker -->
+## [2.13.0](https://github.com/pawamoy/git-changelog/releases/tag/2.13.0) - 2026-12-08
+
+<small>[Compare with 2.12.0](https://github.com/pawamoy/git-changelog/compare/2.12.0...2.13.0)</small>
+
+### Features
+
+- Support custom commit types ([20a5a7b](https://github.com/pawamoy/git-changelog/commit/20a5a7b8fffde20d13b52f7668006ce5bf31afe3) by Timothée Mazzucotelli). [Issue-48](https://github.com/pawamoy/git-changelog/issues/48)
+- Handle reverted commits ([3a07a9a](https://github.com/pawamoy/git-changelog/commit/3a07a9a7b1d873817feb5e7e5275b3bba7bc2a47) by Timothée Mazzucotelli). [Issue-21](https://github.com/pawamoy/git-changelog/issues/21)
+- Expose parsed breaking changes ([25aa1ea](https://github.com/pawamoy/git-changelog/commit/25aa1ea5c0d1601111d7e4e6fa379a7523346d84) by Timothée Mazzucotelli). [Issue-14](https://github.com/pawamoy/git-changelog/issues/14)
+- Add support for `ssh://`, `git+ssh://` and `ssh+git://` remote URLs ([5a4f5da](https://github.com/pawamoy/git-changelog/commit/5a4f5da73cdd7f561ac3f80874a3ed0ee6f7aef1) by Patrik Dufresne). [PR-147](https://github.com/pawamoy/git-changelog/pull/147), Signed-off-by: Patrik Dufresne <patrik@ikus-soft.com>
+
 ## [2.12.0](https://github.com/pawamoy/git-changelog/releases/tag/2.12.0) - 2026-11-19
 
 <small>[Compare with 2.11.0](https://github.com/pawamoy/git-changelog/compare/2.11.0...2.12.0)</small>
