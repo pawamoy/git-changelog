@@ -38,7 +38,7 @@ Automatic Changelog generator using Jinja2 templates. From git logs to change lo
 [angular-convention]:     https://github.com/angular/angular/blob/master/CONTRIBUTING.md#commit
 [conventional-commit]:    https://www.conventionalcommits.org/en/v1.0.0/
 [github-refs]:            https://help.github.com/articles/autolinked-references-and-urls/
-[gitlab-refs]:            https://docs.gitlab.com/ce/user/markdown.html#special-gitlab-references
+[gitlab-refs]:            https://docs.gitlab.com/user/markdown/#gitlab-specific-references
 [bitbucket-refs]:         https://support.atlassian.com/bitbucket-cloud/docs/markup-comments
 [git-trailers]:           https://git-scm.com/docs/git-interpret-trailers
 [pep-440]:                https://peps.python.org/pep-0440/
