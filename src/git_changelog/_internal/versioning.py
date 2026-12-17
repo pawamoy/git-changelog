@@ -105,15 +105,15 @@ class SemVerVersion(semver.Version, ParsedVersion):
 
     def bump_major(self) -> SemVerVersion:
         """Bump the major version."""
-        return SemVerVersion(*super().bump_major())  # ty:ignore[not-iterable]
+        return SemVerVersion(*super().bump_major())  # ty:ignore[invalid-argument-type]
 
     def bump_minor(self) -> SemVerVersion:
         """Bump the minor version."""
-        return SemVerVersion(*super().bump_minor())  # ty:ignore[not-iterable]
+        return SemVerVersion(*super().bump_minor())  # ty:ignore[invalid-argument-type]
 
     def bump_patch(self) -> SemVerVersion:
         """Bump the patch version."""
-        return SemVerVersion(*super().bump_patch())  # ty:ignore[not-iterable]
+        return SemVerVersion(*super().bump_patch())  # ty:ignore[invalid-argument-type]
 
     def bump_release(self) -> SemVerVersion:
         """Bump from a pre-release to the same, regular release.
