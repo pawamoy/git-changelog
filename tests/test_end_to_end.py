@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 from functools import partial
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
@@ -554,3 +556,32 @@ def test_filter_commits_option(repo: GitRepo) -> None:
     err_msg = "Maybe the provided git-log revision-range is not valid"
     with pytest.raises(ValueError, match=err_msg):
         changelog = Changelog(repo.path, filter_commits="invalid")
+
+
+@pytest.mark.parametrize("filter_commits", [None, "HEAD~1..HEAD"])
+def test_parsing_signed_commits_with_show_signature_enabled(repo: GitRepo, filter_commits: str | None) -> None:
+    ssh_keygen = shutil.which("ssh-keygen")
+    if ssh_keygen is None:
+        pytest.skip("SSH signing requires ssh-keygen")
+
+    # Keep signing material outside the work tree so it is never committed.
+    signing_key = repo.path / ".git" / "signing-key"
+    subprocess.run([ssh_keygen, "-q", "-t", "ed25519", "-N", "", "-f", str(signing_key)], check=True)  # noqa: S603
+    allowed_signers = repo.path / ".git" / "allowed-signers"
+    allowed_signers.write_text(
+        "dummy@example.com " + signing_key.with_suffix(".pub").read_text(encoding="utf8"), encoding="utf8"
+    )
+    repo.git("config", "gpg.format", "ssh")
+    repo.git("config", "user.signingKey", str(signing_key))
+    repo.git("config", "gpg.ssh.allowedSignersFile", str(allowed_signers))
+    repo.git("config", "commit.gpgSign", "true")
+    signed_hash = repo.commit("feat: Signed change")
+    repo.git("config", "log.showSignature", "true")
+
+    # Signature display must not shift the fields parsed from the Git log.
+    changelog = Changelog(repo.path, filter_commits=filter_commits)
+
+    expected_hashes = [signed_hash] if filter_commits else [signed_hash, repo.first_hash]
+    assert [commit.hash for commit in changelog.commits] == expected_hashes
+    assert changelog.commits[0].subject == "feat: Signed change"
+    assert changelog.commits[0].author_email == "dummy@example.com"

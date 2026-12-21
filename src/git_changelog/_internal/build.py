@@ -479,14 +479,16 @@ class Changelog:
         """
         if self.filter_commits:
             try:
-                return self.run_git("log", "--date=raw", "--format=" + self.FORMAT, self.filter_commits)
+                return self.run_git(
+                    "log", "--no-show-signature", "--date=raw", "--format=" + self.FORMAT, self.filter_commits
+                )
             except CalledProcessError as e:
                 raise ValueError(
                     f"An error occurred. Maybe the provided git-log revision-range is not valid: '{self.filter_commits}'",
                 ) from e
 
         # No revision-range provided. Call normally
-        return self.run_git("log", "--date=raw", "--format=" + self.FORMAT)
+        return self.run_git("log", "--no-show-signature", "--date=raw", "--format=" + self.FORMAT)
 
     def parse_commits(self) -> list[Commit]:
         """Parse the output of 'git log' into a list of commits.
