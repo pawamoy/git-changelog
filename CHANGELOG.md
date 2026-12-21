@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 <!-- insertion marker -->
+## [2.13.1](https://github.com/pawamoy/git-changelog/releases/tag/2.13.1) - 2026-12-21
+
+<small>[Compare with 2.13.0](https://github.com/pawamoy/git-changelog/compare/2.13.0...2.13.1)</small>
+
+### Bug Fixes
+
+- Hide signature when getting logs to avoid parsing errors ([1dbdb7a](https://github.com/pawamoy/git-changelog/commit/1dbdb7a1dca7bf21bd7e1ba1f240756517518bb0) by Timothée Mazzucotelli). [Issue-149](https://github.com/pawamoy/git-changelog/issues/149)
+
 ## [2.13.0](https://github.com/pawamoy/git-changelog/releases/tag/2.13.0) - 2026-12-08
 
 <small>[Compare with 2.12.0](https://github.com/pawamoy/git-changelog/compare/2.12.0...2.13.0)</small>
