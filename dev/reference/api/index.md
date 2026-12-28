@@ -288,6 +288,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "repository": ".",
     "sections": None,
     "template": "keepachangelog",
+    "types": {},
     "jinja_context": {},
     "version_regex": None,
     "versioning": DEFAULT_VERSIONING,
@@ -408,6 +409,9 @@ Angular commit message convention.
 
 Methods:
 
+- **`add_types`** –
+
+  Add commit types and update the subject regex.
 - **`is_major`** –
 
   Tell if this commit is worth a major bump.
@@ -488,7 +492,7 @@ The default sections to render.
 
 ```
 SUBJECT_REGEX: Pattern = re.compile(
-    f"^(?P<type>({'|'.join(TYPES.keys())}))(?:\\((?P<scope>.+)\\))?: (?P<subject>.+)$"
+    _SUBJECT_PATTERN.format(types="|".join(TYPES))
 )
 ```
 
@@ -535,6 +539,14 @@ TYPE_REGEX: Pattern
 ```
 
 The commit message type regex.
+
+### add\_types
+
+```
+add_types(types: dict[str, str]) -> None
+```
+
+Add commit types and update the subject regex.
 
 ### is\_major
 
@@ -642,6 +654,9 @@ Basic commit message convention.
 
 Methods:
 
+- **`add_types`** –
+
+  Add commit types and update the prefix regex.
 - **`is_major`** –
 
   Tell if this commit is worth a major bump.
@@ -748,6 +763,14 @@ TYPE_REGEX: Pattern = re.compile(
 ```
 
 The commit message type regex.
+
+### add\_types
+
+```
+add_types(types: dict[str, str]) -> None
+```
+
+Add commit types and update the prefix regex.
 
 ### is\_major
 
@@ -1197,6 +1220,7 @@ Changelog(
     versioning: Literal["semver", "pep440"] = "semver",
     remote: str | None = None,
     remote_url: str | None = None,
+    types: dict[str, str] | None = None,
 )
 ```
 
@@ -1219,6 +1243,11 @@ Parameters:
   (`ConventionType | None`, default: `None` ) –
 
   The commit convention to use (angular, etc.).
+- ### **`types`**
+
+  (`dict[str, str] | None`, default: `None` ) –
+
+  Additional or replacement commit prefixes mapped to section titles.
 - ### **`parse_provider_refs`**
 
   (`bool`, default: `False` ) –
@@ -1716,6 +1745,12 @@ Attributes:
 - **`parent_hashes`** –
 
   The parent commit hashes.
+- **`revert_hash`** (`str | None`) –
+
+  The hash reverted by this commit, as recorded by `git revert`.
+- **`reverted`** (`bool`) –
+
+  Whether this commit belongs to a canceled revert pair within its version.
 - **`subject`** (`str`) –
 
   The commit subject.
@@ -1839,6 +1874,34 @@ parent_hashes = parent_hashes
 
 The parent commit hashes.
 
+### revert\_hash
+
+```
+revert_hash: str | None = next(
+    (
+        match[1]
+        for line in self.body
+        if (
+            match := re.fullmatch(
+                "This reverts commit ([0-9a-f]{40}|[0-9a-f]{64})\\.",
+                line,
+            )
+        )
+    ),
+    None,
+)
+```
+
+The hash reverted by this commit, as recorded by `git revert`.
+
+### reverted
+
+```
+reverted: bool = False
+```
+
+Whether this commit belongs to a canceled revert pair within its version.
+
 ### subject
 
 ```
@@ -1936,6 +1999,9 @@ A base class for a convention of commit messages.
 
 Methods:
 
+- **`add_types`** –
+
+  Add or override commit types without changing other convention instances.
 - **`parse_breaking_changes`** –
 
   Extract breaking change sections, or use the subject of a major commit.
@@ -2017,6 +2083,22 @@ TYPE_REGEX: Pattern
 
 The commit message type regex.
 
+### add\_types
+
+```
+add_types(types: dict[str, str]) -> None
+```
+
+Add or override commit types without changing other convention instances.
+
+Parameters:
+
+- #### **`types`**
+
+  (`dict[str, str]`) –
+
+  Commit prefixes mapped to changelog section titles.
+
 ### parse\_breaking\_changes
 
 ```
@@ -2057,6 +2139,9 @@ Original Conventional Commit convention, including patch bumps for other commit 
 
 Methods:
 
+- **`add_types`** –
+
+  Add commit types and update the subject regex.
 - **`is_major`** –
 
   Tell if this commit is worth a major bump.
@@ -2131,7 +2216,7 @@ The default sections to render.
 
 ```
 SUBJECT_REGEX: Pattern = re.compile(
-    f"^(?P<type>({'|'.join(TYPES.keys())}))(?:\\((?P<scope>.+)\\))?(?P<breaking>!)?: (?P<subject>.+)$"
+    _SUBJECT_PATTERN.format(types="|".join(TYPES))
 )
 ```
 
@@ -2162,6 +2247,14 @@ TYPE_REGEX: Pattern
 ```
 
 The commit message type regex.
+
+### add\_types
+
+```
+add_types(types: dict[str, str]) -> None
+```
+
+Add commit types and update the subject regex.
 
 ### is\_major
 
@@ -2269,6 +2362,9 @@ Conventional Commits 1.0.0, with version bumps only for features, fixes, and bre
 
 Methods:
 
+- **`add_types`** –
+
+  Add commit types and update the subject regex.
 - **`is_major`** –
 
   Tell whether the message contains an uppercase breaking change footer.
@@ -2358,8 +2454,7 @@ The footer token and separator regex.
 
 ```
 SUBJECT_REGEX: Pattern = re.compile(
-    "^(?P<type>[^\\s():!]+)(?:\\((?P<scope>[^()\\r\\n]+)\\))?(?P<breaking>!)?: (?P<subject>\\S.*)$",
-    re.IGNORECASE,
+    _SUBJECT_PATTERN, re.IGNORECASE
 )
 ```
 
@@ -2390,6 +2485,14 @@ TYPE_REGEX: Pattern
 ```
 
 The commit message type regex.
+
+### add\_types
+
+```
+add_types(types: dict[str, str]) -> None
+```
+
+Add commit types and update the subject regex.
 
 ### is\_major
 
@@ -3508,6 +3611,9 @@ Linux commit message convention.
 
 Methods:
 
+- **`add_types`** –
+
+  Add commit types and update the prefix regex.
 - **`is_major`** –
 
   Tell if this commit is worth a major bump.
@@ -3614,6 +3720,14 @@ TYPE_REGEX: Pattern = re.compile(
 ```
 
 The commit message type regex.
+
+### add\_types
+
+```
+add_types(types: dict[str, str]) -> None
+```
+
+Add commit types and update the prefix regex.
 
 ### is\_major
 
@@ -5727,6 +5841,7 @@ build_and_render(
     include_all: bool = False,
     remote: str | None = None,
     remote_url: str | None = None,
+    types: dict[str, str] | None = None,
     **kwargs: Any,
 ) -> tuple[Changelog, str]
 ```
@@ -5752,6 +5867,11 @@ Parameters:
   (`str | CommitConvention`) –
 
   Name of a commit message style/convention.
+- ### **`types`**
+
+  (`dict[str, str] | None`, default: `None` ) –
+
+  Additional or replacement commit prefixes mapped to section titles.
 - ### **`parse_refs`**
 
   (`bool`, default: `False` ) –
